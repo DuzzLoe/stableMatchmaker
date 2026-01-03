@@ -149,12 +149,12 @@ class MatchmakerApp(ctk.CTk):
 
         pool_size = len(pool)
         split = pool_size // 2
-        teammate_repeat_limit = split if pool_size < 8 else split - 1
+        teammate_repeat_limit = split if pool_size < 8 else split - 2
 
         attempts = 0
         bestDifference = pool[0]["rating"]
         bestTeams = pool[:split], pool[split:]
-        while attempts < 15:
+        while attempts < 12:
             attempts += 1
             shuffled_pool = pool[:]
             random.shuffle(shuffled_pool)
@@ -260,6 +260,9 @@ class MatchmakerApp(ctk.CTk):
 
         t1, t2 = self.balance_teams(selected)
         self.current_match = {"A": t1, "B": t2}
+
+        t1.sort(key=lambda x: x["rating"], reverse=True)
+        t2.sort(key=lambda x: x["rating"], reverse=True)
 
         # Display Teams
         self.team_a_frame.delete("1.0", "end")
