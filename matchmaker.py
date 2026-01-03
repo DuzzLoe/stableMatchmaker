@@ -1,6 +1,8 @@
 import json
 import os
 import customtkinter as ctk
+import random
+import statistics
 from tkinter import messagebox
 
 # --- UI Component ---
@@ -9,6 +11,8 @@ class MatchmakerApp(ctk.CTk):
         super().__init__()
         self._init_players()
         self.max_match_history = 10
+        self.previous_match = None
+        self.current_match = None
 
         self.title("Stable Matchmaker")
         self.geometry("900x600")
@@ -31,6 +35,7 @@ class MatchmakerApp(ctk.CTk):
         self.player_checkboxes = {}
 
         self.add_entry = ctk.CTkEntry(self.sidebar, placeholder_text="New Player Name")
+        self.add_entry.bind('<Return>', self.add_player)
         self.add_entry.pack(pady=(10, 0), padx=10)
         self.add_btn = ctk.CTkButton(self.sidebar, text="Add Player", command=self.add_player)
         self.add_btn.pack(pady=10, padx=10)
@@ -77,20 +82,109 @@ class MatchmakerApp(ctk.CTk):
         with open(self.db_path, "w") as f:
             json.dump(self.players, f, indent=4)
 
+    def is_player_in_team(self, player, team):
+        for p in team:
+            if p["name"] == player["name"]:
+                return True
+        return False
+
+    def num_repeat_players(self, player, new_team, previous_team):
+        repeat_players = 0
+        for other_player in previous_team:
+            if player["name"] == other_player["name"]:
+                continue
+
+            if(self.is_player_in_team(other_player, new_team)):
+                repeat_players += 1
+        return repeat_players
+
+    def too_many_repeat_players(self, t1, t2, repeat_limit):
+        if self.previous_match is None:
+            return False
+
+        for player in t1:
+            shared_teammates_count = 0
+            previous_team = None
+            for team in self.previous_match.items():
+                if player in team:
+                    previous_team = team
+            if previous_team is None:
+                continue
+
+            shared_teammates_count = self.num_repeat_players(player, t1, previous_team)
+            if (shared_teammates_count > repeat_limit):
+                return True
+        return False
+
+
+    def create_list_of_mmr(self, team):
+        mmrs = []
+        for player in team:
+            mmrs.append(player["rating"])
+        return mmrs
+
+    # def balance_teams_by_rating(pool):
+    #     pool.sort(key=lambda x: x["rating"], reverse=True)
+
+    #     size = len(pool)
+    #     highP = 0
+    #     lowP = size - 1
+
+    #     team_a, team_b = [], []
+    #     while highP < lowP:
+
+
+    #     for i, player in enumerate(pool):
+    #         if i % 2 == 0:
+    #             team_a.append(player)
+    #         else:
+    #             team_b.append(player)
+    #     return team_a, team_b
+
+
     def balance_teams(self, selected_names):
         pool = []
         for name in selected_names:
             pool.append(self.players[name])
 
-        pool.sort(key=lambda x: x["rating"], reverse=True)
+        pool_size = len(pool)
+        split = pool_size // 2
+        teammate_repeat_limit = split if pool_size < 8 else split - 1
 
-        team_a, team_b = [], []
-        for i, player in enumerate(pool):
-            if i % 2 == 0:
-                team_a.append(player)
-            else:
-                team_b.append(player)
-        return team_a, team_b
+        attempts = 0
+        bestDifference = pool[0]["rating"]
+        bestTeams = pool[:split], pool[split:]
+        while attempts < 15:
+            attempts += 1
+            shuffled_pool = pool[:]
+            random.shuffle(shuffled_pool)
+
+            team_a = shuffled_pool[:split]
+            team_b = shuffled_pool[split:]
+
+            team_a_mmr = self.create_list_of_mmr(team_a)
+            team_b_mmr = self.create_list_of_mmr(team_b)
+            pool_mmr = self.create_list_of_mmr(pool)
+
+            avg_a = statistics.mean(team_a_mmr)
+            avg_b = statistics.mean(team_b_mmr)
+
+            std_dev =  statistics.stdev(pool_mmr)
+            difference = abs(avg_a - avg_b)
+
+            # if (difference > std_dev):
+            #     continue
+
+            if (self.too_many_repeat_players(team_a, team_b, teammate_repeat_limit)):
+                continue
+
+            if (difference < bestDifference):
+                bestDifference = difference
+                bestTeams = team_a, team_b
+
+            # break
+
+        return bestTeams
 
     def calculate_rating(self, player, result_probability, won: bool):
         name = player["name"]
@@ -130,6 +224,8 @@ class MatchmakerApp(ctk.CTk):
             self.players[name]["rating"] -= round(mmr_change)
 
     def refresh_player_list(self):
+        selected = [name for name, var in self.player_checkboxes.items() if var.get()]
+
         for widget in self.player_scroll.winfo_children():
             widget.destroy()
 
@@ -142,7 +238,10 @@ class MatchmakerApp(ctk.CTk):
             cb.pack(anchor="w", pady=5)
             self.player_checkboxes[name] = var
 
-    def add_player(self):
+        for name in selected:
+            self.player_checkboxes[name].set(1)
+
+    def add_player(self, name=None):
         name = self.add_entry.get().strip()
 
         if name and name not in self.players:
@@ -166,10 +265,14 @@ class MatchmakerApp(ctk.CTk):
         self.team_a_frame.delete("1.0", "end")
         self.team_a_frame.insert("end", "TEAM A\n" + "-"*20 + "\n")
         for p in t1: self.team_a_frame.insert("end", f"{p["name"]}: {p["rating"]}\n")
+        avg_a = statistics.mean(self.create_list_of_mmr(t1))
+        self.team_a_frame.insert("end", f"\nTeam A average MMR: {avg_a}\n")
 
         self.team_b_frame.delete("1.0", "end")
         self.team_b_frame.insert("end", "TEAM B\n" + "-"*20 + "\n")
         for p in t2: self.team_b_frame.insert("end", f"{p["name"]}: {p["rating"]}\n")
+        avg_b = statistics.mean(self.create_list_of_mmr(t2))
+        self.team_b_frame.insert("end", f"\nTeam B average MMR: {avg_b}\n")
 
         self.win_a_btn.configure(state="normal")
         self.win_b_btn.configure(state="normal")
@@ -190,9 +293,17 @@ class MatchmakerApp(ctk.CTk):
         self.save_db()
         self.win_a_btn.configure(state="disabled")
         self.win_b_btn.configure(state="disabled")
+        self.previous_match = self.current_match
         self.current_match = None
         self.team_a_frame.delete("1.0", "end")
         self.team_b_frame.delete("1.0", "end")
+
+        self.team_a_frame.insert("end", "TEAM A\n" + "-"*20 + "\n")
+        for p in self.previous_match["A"]: self.team_a_frame.insert("end", f"{p["name"]}: {p["rating"]}\n")
+
+        self.team_b_frame.delete("1.0", "end")
+        self.team_b_frame.insert("end", "TEAM B\n" + "-"*20 + "\n")
+        for p in self.previous_match["B"]: self.team_b_frame.insert("end", f"{p["name"]}: {p["rating"]}\n")
 
         self.refresh_player_list()
 

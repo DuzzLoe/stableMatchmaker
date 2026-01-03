@@ -1,34 +1,79 @@
 {
     "Duzz Loe": {
         "name": "Duzz Loe",
-        "rating": 1546,
+        "rating": 1500,
         "match_history": [
-            true,
-            true,
-            true,
-            true,
-            true,
-            false,
-            false,
-            false,
-            false,
-            true
         ]
     },
     "Joescrab": {
         "name": "Joescrab",
-        "rating": 1501,
+        "rating": 1500,
         "match_history": [
-            false,
-            false,
-            false,
-            false,
-            false,
-            true,
-            true,
-            true,
-            true,
-            false
         ]
+    },
+    "Redstar420": {
+        "name": "Redstar420",
+        "rating": 1500,
+        "match_history": [
+        ]
+    },
+    "TheDeadEmperor": {
+        "name": "TheDeadEmperor",
+        "rating": 1500,
+        "match_history": [
+        ]
+    },
+    "Poopstorm": {
+        "name": "Poopstorm",
+        "rating": 1500,
+        "match_history": [
+        ]
+    },
+    "Kaeyonn": {
+        "name": "Kaeyonn",
+        "rating": 1500,
+        "match_history": [
+        ]
+    },
+    "Weredman": {
+        "name": "Weredman",
+        "rating": 1500,
+        "match_history": [
+        ]
+    },
+    "Huemy": {
+        "name": "Huemy",
+        "rating": 1500,
+        "match_history": []
+    },
+    "PoisonousTart": {
+        "name": "PoisonousTart",
+        "rating": 1500,
+        "match_history": []
+    },
+    "TheBigBamboozle": {
+        "name": "TheBigBamboozle",
+        "rating": 1500,
+        "match_history": []
+    },
+    "TheRealGSpot": {
+        "name": "TheRealGSpot",
+        "rating": 1500,
+        "match_history": []
+    },
+    "eBully": {
+        "name": "eBully",
+        "rating": 1500,
+        "match_history": []
+    },
+    "Grunth3": {
+        "name": "Grunth3",
+        "rating": 1500,
+        "match_history": []
+    },
+    "Draftersnip": {
+        "name": "Draftersnip",
+        "rating": 1500,
+        "match_history": []
     }
 }
