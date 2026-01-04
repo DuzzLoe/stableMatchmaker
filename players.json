@@ -1,0 +1,34 @@
+{
+    "Duzz Loe": {
+        "name": "Duzz Loe",
+        "rating": 1546,
+        "match_history": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+            false,
+            false,
+            false,
+            true
+        ]
+    },
+    "Joescrab": {
+        "name": "Joescrab",
+        "rating": 1501,
+        "match_history": [
+            false,
+            false,
+            false,
+            false,
+            false,
+            true,
+            true,
+            true,
+            true,
+            false
+        ]
+    }
+}
